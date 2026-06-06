@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>灵枢 · 客服工作台</title>
+<style>
+:root {
+  --primary: #4f6ef7; --primary-light: #eef1ff; --primary-dark: #3b5de7;
+  --bg: #f0f2f5; --surface: #ffffff; --border: #e5e7eb;
+  --text: #111827; --text-secondary: #6b7280; --text-muted: #9ca3af;
+  --success: #10b981; --warning: #f59e0b; --danger: #ef4444;
+  --radius: 12px; --radius-sm: 8px;
+  --shadow: 0 1px 3px rgba(0,0,0,.06);
+  --transition: all .2s ease;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans SC",sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.6;height:100vh;display:flex;flex-direction:column;
+}
+.topnav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 32px;height:60px;display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.topnav-logo{font-weight:700;font-size:18px;color:#4f6ef7;letter-spacing:.5px;margin-right:24px;}
+.topnav-logo span{font-weight:400;color:var(--text-muted);font-size:13px;margin-left:6px;}
+.topnav a{text-decoration:none;color:var(--text-secondary);font-size:14px;padding:6px 14px;border-radius:6px;transition:var(--transition);font-weight:500;}
+.topnav a:hover,.topnav a.active{color:#4f6ef7;background:#eef1ff;}
+.topnav-badge{margin-left:auto;font-size:12px;color:var(--text-muted);background:var(--bg);padding:4px 12px;border-radius:12px;}
+
+.layout{flex:1;display:flex;overflow:hidden;}
+
+/* ── Left: Ticket Panel ── */
+.sidebar{width:340px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;}
+.sidebar-header{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.sidebar-header h3{font-size:14px;font-weight:600;}
+.sidebar-actions{display:flex;gap:4px;}
+.btn-icon{background:none;border:1px solid var(--border);border-radius:6px;width:30px;height:30px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:var(--transition);}
+.btn-icon:hover{background:var(--primary-light);border-color:var(--primary);}
+.ticket-filters{padding:10px 14px;display:flex;gap:6px;flex-shrink:0;}
+.ticket-filters select{flex:1;padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;outline:none;background:var(--surface);}
+.ticket-filters select:focus{border-color:var(--primary);}
+.ticket-list{flex:1;overflow-y:auto;padding:6px;}
+.ticket-item{padding:10px 14px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;cursor:pointer;transition:var(--transition);}
+.ticket-item:hover{border-color:var(--primary);box-shadow:var(--shadow);}
+.ticket-item.active{background:var(--primary-light);border-color:var(--primary);}
+.ticket-item-title{font-size:13px;font-weight:500;display:flex;justify-content:space-between;align-items:center;}
+.ticket-item-meta{font-size:11px;color:var(--text-muted);margin-top:4px;display:flex;gap:6px;}
+
+.tag{display:inline-flex;align-items:center;padding:1px 8px;border-radius:10px;font-size:11px;font-weight:500;}
+.tag-open{background:#eef2ff;color:#4338ca;}
+.tag-processing{background:#fffbeb;color:#b45309;}
+.tag-resolved{background:#ecfdf5;color:#065f46;}
+.tag-closed{background:#f3f4f6;color:#6b7280;}
+.tag-urgent{background:#fef2f2;color:#b91c1c;}
+.tag-high{background:#fef2f2;color:#b91c1c;}
+.tag-medium{background:#eef2ff;color:#4338ca;}
+.tag-low{background:#f3f4f6;color:#6b7280;}
+.ticket-empty{text-align:center;padding:40px 16px;color:var(--text-muted);font-size:13px;}
+
+/* ── Right: Chat Area ── */
+.main{flex:1;display:flex;flex-direction:column;min-width:0;}
+.chat-header{display:flex;align-items:center;gap:10px;padding:14px 24px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.chat-header h2{font-size:15px;font-weight:600;}
+.chat-header .tag{font-size:11px;padding:3px 10px;border-radius:12px;background:var(--primary-light);color:var(--primary-dark);font-weight:500;}
+.chat-header .ticket-info{font-size:12px;color:var(--text-muted);margin-left:auto;}
+.chat-messages{flex:1;overflow-y:auto;padding:8px 24px;display:flex;flex-direction:column;gap:10px;}
+.msg{max-width:85%;padding:12px 16px;border-radius:12px;font-size:14px;line-height:1.7;animation:fadeIn .2s ease;}
+.msg.user{align-self:flex-end;background:#4f6ef7;color:#fff;border-bottom-right-radius:4px;}
+.msg.assistant{align-self:flex-start;background:var(--surface);color:var(--text);border:1px solid var(--border);border-bottom-left-radius:4px;}
+.msg.system{align-self:center;background:#fffbeb;color:#92400e;font-size:12px;padding:8px 16px;border-radius:8px;text-align:center;}
+.typing{align-self:flex-start;display:flex;gap:5px;padding:12px 16px;background:var(--surface);border:1px solid var(--border);border-radius:12px;border-bottom-left-radius:4px;}
+.typing span{width:7px;height:7px;background:var(--text-muted);border-radius:50%;animation:bounce 1.4s infinite;}
+.typing span:nth-child(2){animation-delay:.2s;}
+.typing span:nth-child(3){animation-delay:.4s;}
+@keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-7px)}}
+.empty-chat{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;color:var(--text-muted);text-align:center;}
+.empty-chat .icon{font-size:48px;margin-bottom:12px;}
+.empty-chat h3{font-size:16px;color:var(--text-secondary);margin-bottom:6px;}
+.empty-chat p{font-size:13px;}
+.examples{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:6px;}
+.examples button{padding:6px 14px;border:1px solid var(--border);border-radius:16px;background:var(--surface);font-size:12px;cursor:pointer;color:var(--text-secondary);transition:var(--transition);}
+.examples button:hover{border-color:var(--primary);color:var(--primary-dark);background:var(--primary-light);}
+.input-area{padding:12px 24px;border-top:1px solid var(--border);display:flex;gap:10px;flex-shrink:0;}
+.input-area input{flex:1;padding:12px 16px;border:1px solid var(--border);border-radius:10px;font-size:14px;outline:none;transition:var(--transition);background:var(--bg);}
+.input-area input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,110,247,.12);background:var(--surface);}
+.input-area button{padding:12px 24px;border:none;border-radius:10px;background:var(--primary);color:#fff;font-size:14px;cursor:pointer;font-weight:500;transition:var(--transition);}
+.input-area button:hover{background:var(--primary-dark);transform:translateY(-1px);}
+.input-area button:disabled{background:var(--text-muted);cursor:not-allowed;transform:none;}
+
+.toast{position:fixed;top:20px;right:20px;padding:14px 20px;border-radius:10px;color:#fff;font-size:14px;font-weight:500;z-index:9999;transform:translateX(120%);transition:transform .35s cubic-bezier(.22,1,.36,1);box-shadow:0 8px 24px rgba(0,0,0,.18);}
+.toast.show{transform:translateX(0);}
+.toast-success{background:#059669;}
+.toast-error{background:#dc2626;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<nav class="topnav" id="topnav"></nav>
+<div class="layout">
+
+  <!-- Left: Ticket Panel -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <h3>📋 工单列表</h3>
+      <div class="sidebar-actions">
+        <button class="btn-icon" onclick="loadTickets()" title="刷新">⟳</button>
+      </div>
+    </div>
+    <div class="ticket-filters">
+      <select id="filterStatus" onchange="loadTickets()">
+        <option value="">全部状态</option>
+        <option value="open">待处理</option>
+        <option value="processing">处理中</option>
+        <option value="resolved">已解决</option>
+        <option value="closed">已关闭</option>
+      </select>
+      <select id="filterPriority" onchange="loadTickets()">
+        <option value="">全部优先级</option>
+        <option value="urgent">紧急</option>
+        <option value="high">高</option>
+        <option value="medium">中</option>
+        <option value="low">低</option>
+      </select>
+    </div>
+    <div class="ticket-list" id="ticketList">
+      <div class="ticket-empty">加载中...</div>
+    </div>
+  </div>
+
+  <!-- Right: Agent Chat -->
+  <div class="main">
+    <div class="chat-header">
+      <h2>🤖 AI 辅助</h2>
+      <span class="tag">能调用工具</span>
+      <span class="ticket-info" id="ticketInfo"></span>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="empty-chat" id="emptyHint">
+        <div class="icon">⚡</div>
+        <h3>选择工单或直接问我</h3>
+        <p>点击左侧工单快速查看，或输入指令让我帮忙处理</p>
+        <div class="examples">
+          <button onclick="askAgent('查一下 1 号工单状态')">查工单</button>
+          <button onclick="askAgent('创建一个测试工单')">创建工单</button>
+          <button onclick="askAgent('搜索知识库')">搜知识库</button>
+        </div>
+      </div>
+    </div>
+    <div class="input-area">
+      <input id="agentInput" placeholder="告诉 AI 你想做什么..." onkeydown="if(event.key==='Enter') sendAgent()">
+      <button id="sendBtn" onclick="sendAgent()">发送</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="/static/common.js"></script>
+<script>
+const BASE = LING_SHU_BASE;
+let currentUser = null;
+let agentHistory = [];
+let streaming = false;
+
+function md(text) {
+  var s = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  s = s.replace(/```(\w*)\n?([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+  s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  s = s.replace(/\n/g, '<br>');
+  return s;
+}
+
+function addMsg(role, content) {
+  document.getElementById('emptyHint')?.remove();
+  var c = document.getElementById('chatMessages');
+  var d = document.createElement('div');
+  d.className = 'msg ' + role;
+  d.innerHTML = md(content);
+  c.appendChild(d); c.scrollTop = c.scrollHeight;
+  return d;
+}
+function showTyping() { var c = document.getElementById('chatMessages'); var d = document.createElement('div'); d.className = 'typing'; d.id = 'ti'; d.innerHTML = '<span></span><span></span><span></span>'; c.appendChild(d); c.scrollTop = c.scrollHeight; }
+function hideTyping() { document.getElementById('ti')?.remove(); }
+
+function askAgent(msg) { document.getElementById('agentInput').value = msg; sendAgent(); }
+
+function saveHistory() { try { localStorage.setItem('ling-shu-agent-history', JSON.stringify(agentHistory)); } catch(e) {} }
+
+async function sendAgent() {
+  if (streaming) return;
+  var inp = document.getElementById('agentInput');
+  var btn = document.getElementById('sendBtn');
+  var msg = inp.value.trim();
+  if (!msg) return;
+  inp.value = ''; streaming = true; btn.disabled = true;
+  addMsg('user', msg);
+  showTyping();
+  try {
+    var r = await fetch(BASE + '/agent/chat', {
+      method: 'POST', headers: authHeaders(),
+      body: JSON.stringify({ message: msg, history: agentHistory })
+    });
+    if (!r.ok) { hideTyping(); addMsg('system', '请求失败'); streaming=false; btn.disabled=false; return; }
+    var reader = r.body.getReader();
+    var decoder = new TextDecoder();
+    var full = '', el = null, buffer = '', started = false;
+    var container = document.getElementById('chatMessages');
+    document.getElementById('emptyHint')?.remove();
+
+    while (true) {
+      var result = await reader.read();
+      if (result.done) break;
+      buffer += decoder.decode(result.value, {stream: true});
+      var lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+      for (var j = 0; j < lines.length; j++) {
+        var line = lines[j];
+        if (!line.startsWith('data: ')) continue;
+        var ds = line.slice(6).trim();
+        if (ds === '[DONE]') continue;
+        try {
+          var data = JSON.parse(ds);
+          if (data.type === 'text') {
+            if (!started) { hideTyping(); started = true; el = document.createElement('div'); el.className = 'msg assistant'; container.appendChild(el); }
+            full += data.content;
+            el.textContent = full;
+            container.scrollTop = container.scrollHeight;
+          } else if (data.type === 'error') {
+            hideTyping(); addMsg('system', data.content);
+          }
+        } catch(e) {}
+      }
+    }
+    if (full && el) el.innerHTML = md(full);
+    agentHistory.push({role:'user', content:msg});
+    agentHistory.push({role:'assistant', content:full});
+    if (agentHistory.length > 20) agentHistory = agentHistory.slice(-20);
+    saveHistory();
+  } catch(e) { hideTyping(); addMsg('system', '网络错误'); }
+  streaming = false; btn.disabled = false;
+}
+
+// ── Ticket Management ──
+async function loadTickets() {
+  var status = document.getElementById('filterStatus').value;
+  var priority = document.getElementById('filterPriority').value;
+  var url = BASE + '/tickets?page=1&page_size=50';
+  if (status) url += '&status=' + status;
+  if (priority) url += '&priority=' + priority;
+  try {
+    var r = await fetch(url, {headers: authHeaders()});
+    var data = await r.json();
+    var list = document.getElementById('ticketList');
+    if (!data.items || data.items.length === 0) {
+      list.innerHTML = '<div class="ticket-empty">暂无工单</div>';
+      return;
+    }
+    var statusMap = { open:'待处理', processing:'处理中', resolved:'已解决', closed:'已关闭' };
+    var prioMap = { low:'低', medium:'中', high:'高', urgent:'紧急' };
+    list.innerHTML = data.items.map(function(t) {
+      var time = new Date(t.updated_at).toLocaleString('zh-CN', {month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+      return '<div class="ticket-item" onclick="viewTicket(' + t.id + ')">' +
+        '<div class="ticket-item-title">' +
+          '<span>#' + t.id + ' ' + esc(t.title) + '</span>' +
+        '</div>' +
+        '<div class="ticket-item-meta">' +
+          '<span class="tag tag-' + t.status + '">' + statusMap[t.status] + '</span>' +
+          '<span class="tag tag-' + t.priority + '">' + prioMap[t.priority] + '</span>' +
+          '<span>' + time + '</span>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  } catch(e) { document.getElementById('ticketList').innerHTML = '<div class="ticket-empty">加载失败</div>'; }
+}
+
+async function viewTicket(id) {
+  document.getElementById('ticketInfo').textContent = '查看中...';
+  try {
+    var r = await fetch(BASE + '/tickets/' + id, {headers: authHeaders()});
+    var t = await r.json();
+    var statusMap = { open:'待处理', processing:'处理中', resolved:'已解决', closed:'已关闭' };
+    var info = '工单 #' + t.id + ' | ' + t.title + ' | ' + statusMap[t.status];
+    document.getElementById('ticketInfo').textContent = info;
+    // Highlight in list
+    document.querySelectorAll('.ticket-item').forEach(function(el) { el.classList.remove('active'); });
+    document.querySelector('.ticket-item:nth-child(' + id + ')')?.classList.add('active');
+  } catch(e) { document.getElementById('ticketInfo').textContent = '加载失败'; }
+}
+
+// ── Init ──
+checkAuth().then(function(user) {
+  if (!user) return;
+  currentUser = user;
+  renderNav('/agent');
+  loadTickets();
+  try {
+    var data = localStorage.getItem('ling-shu-agent-history');
+    if (data) {
+      agentHistory = JSON.parse(data);
+      for (var i = 0; i < agentHistory.length; i++) addMsg(agentHistory[i].role, agentHistory[i].content);
+    }
+  } catch(e) {}
+});
+</script>
+</body>
+</html>

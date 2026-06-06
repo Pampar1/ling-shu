@@ -1,0 +1,30 @@
+{
+  "items": {
+    "1": {
+      "id": 1,
+      "name": "账号问题",
+      "description": "登录、注册、密码相关"
+    },
+    "2": {
+      "id": 2,
+      "name": "订单问题",
+      "description": "下单、支付、退款相关"
+    },
+    "3": {
+      "id": 3,
+      "name": "产品咨询",
+      "description": "产品功能、使用问题"
+    },
+    "4": {
+      "id": 4,
+      "name": "投诉建议",
+      "description": "投诉与反馈"
+    },
+    "5": {
+      "id": 5,
+      "name": "TestCat",
+      "description": "x"
+    }
+  },
+  "next_id": 6
+}

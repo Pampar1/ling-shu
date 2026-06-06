@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>灵枢 · 智能客服</title>
+<style>
+:root {
+  --primary: #4f6ef7; --primary-light: #eef1ff; --primary-dark: #3b5de7;
+  --bg: #f0f2f5; --surface: #ffffff; --border: #e5e7eb;
+  --text: #111827; --text-secondary: #6b7280; --text-muted: #9ca3af;
+  --radius: 12px; --radius-sm: 8px;
+  --shadow: 0 1px 3px rgba(0,0,0,.06);
+  --transition: all .2s ease;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans SC",sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.6;height:100vh;display:flex;flex-direction:column;
+}
+.topnav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 32px;height:60px;display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.topnav-logo{font-weight:700;font-size:18px;color:#4f6ef7;letter-spacing:.5px;margin-right:24px;}
+.topnav-logo span{font-weight:400;color:var(--text-muted);font-size:13px;margin-left:6px;}
+.topnav a{text-decoration:none;color:var(--text-secondary);font-size:14px;padding:6px 14px;border-radius:6px;transition:var(--transition);font-weight:500;}
+.topnav a:hover,.topnav a.active{color:#4f6ef7;background:#eef1ff;}
+.topnav-badge{margin-left:auto;font-size:12px;color:var(--text-muted);background:var(--bg);padding:4px 12px;border-radius:12px;}
+.container{flex:1;display:flex;flex-direction:column;max-width:760px;margin:0 auto;width:100%;padding:20px 24px;overflow:hidden;}
+.chat-header{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-shrink:0;}
+.chat-header h2{font-size:16px;font-weight:600;}
+.chat-header .tag{font-size:11px;padding:3px 10px;border-radius:12px;background:var(--primary-light);color:var(--primary-dark);font-weight:500;}
+.chat-messages{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:8px 0;}
+.msg{max-width:90%;padding:12px 16px;border-radius:12px;font-size:14px;line-height:1.7;animation:fadeIn .2s ease;}
+.msg.user{align-self:flex-end;background:#4f6ef7;color:#fff;border-bottom-right-radius:4px;}
+.msg.assistant{align-self:flex-start;background:var(--surface);color:var(--text);border:1px solid var(--border);border-bottom-left-radius:4px;}
+.msg.system{align-self:center;background:#fffbeb;color:#92400e;font-size:12px;padding:8px 16px;border-radius:8px;max-width:70%;text-align:center;}
+.typing{align-self:flex-start;display:flex;gap:5px;padding:12px 16px;background:var(--surface);border:1px solid var(--border);border-radius:12px;border-bottom-left-radius:4px;}
+.typing span{width:7px;height:7px;background:var(--text-muted);border-radius:50%;animation:bounce 1.4s infinite;}
+.typing span:nth-child(2){animation-delay:.2s;}
+.typing span:nth-child(3){animation-delay:.4s;}
+@keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-7px)}}
+.empty-chat{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;color:var(--text-muted);text-align:center;}
+.empty-chat .icon{font-size:56px;margin-bottom:16px;}
+.empty-chat h3{font-size:18px;color:var(--text-secondary);margin-bottom:12px;}
+.examples{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px;}
+.examples button{padding:8px 18px;border:1px solid var(--border);border-radius:20px;background:var(--surface);font-size:13px;cursor:pointer;color:var(--text-secondary);transition:var(--transition);}
+.examples button:hover{border-color:var(--primary);color:var(--primary-dark);background:var(--primary-light);}
+.input-area{padding:12px 0 0;border-top:1px solid var(--border);margin-top:12px;flex-shrink:0;display:flex;gap:10px;}
+.input-area input{flex:1;padding:12px 16px;border:1px solid var(--border);border-radius:10px;font-size:14px;outline:none;transition:var(--transition);background:var(--bg);}
+.input-area input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,110,247,.12);background:var(--surface);}
+.input-area button{padding:12px 28px;border:none;border-radius:10px;background:var(--primary);color:#fff;font-size:14px;cursor:pointer;font-weight:500;transition:var(--transition);}
+.input-area button:hover{background:var(--primary-dark);transform:translateY(-1px);}
+.input-area button:disabled{background:var(--text-muted);cursor:not-allowed;transform:none;}
+.toast{position:fixed;top:20px;right:20px;padding:14px 20px;border-radius:10px;color:#fff;font-size:14px;font-weight:500;z-index:9999;transform:translateX(120%);transition:transform .35s cubic-bezier(.22,1,.36,1);box-shadow:0 8px 24px rgba(0,0,0,.18);}
+.toast.show{transform:translateX(0);}
+.toast-success{background:#059669;}
+.toast-error{background:#dc2626;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<nav class="topnav" id="topnav"></nav>
+<div class="container">
+  <div class="chat-header">
+    <h2>智能客服</h2>
+    <span class="tag">在线帮助</span>
+  </div>
+  <div class="chat-messages" id="chatMessages">
+    <div class="empty-chat" id="emptyHint">
+      <div class="icon">💬</div>
+      <h3>您好！我是灵枢智能客服，请问有什么可以帮您？</h3>
+      <div class="examples">
+        <button onclick="useExample(0)">📦 我的订单还没发货</button>
+        <button onclick="useExample(1)">🔑 账号登录不了</button>
+        <button onclick="useExample(2)">📞 想转人工客服</button>
+      </div>
+    </div>
+  </div>
+  <div class="input-area">
+    <input id="chatInput" placeholder="请输入您的问题..." onkeydown="if(event.key==='Enter') sendMessage()">
+    <button id="sendBtn" onclick="sendMessage()">发送</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="/static/common.js"></script>
+<script>
+const BASE = LING_SHU_BASE;
+const EXAMPLES = [
+  '我的订单一直显示未发货，能帮我查一下吗？',
+  '我账号登录不上去了，提示密码错误',
+  '我想转人工客服，有个问题比较复杂',
+];
+let history = [];
+let streaming = false;
+
+function useExample(i) { document.getElementById('chatInput').value = EXAMPLES[i]; sendMessage(); }
+
+function md(text) {
+  var s = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  s = s.replace(/```(\w*)\n?([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+  s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  s = s.replace(/\n/g, '<br>');
+  return s;
+}
+
+function addMsg(role, content) {
+  document.getElementById('emptyHint')?.remove();
+  var c = document.getElementById('chatMessages');
+  var d = document.createElement('div');
+  d.className = 'msg ' + role;
+  d.innerHTML = md(content);
+  c.appendChild(d); c.scrollTop = c.scrollHeight;
+  return d;
+}
+function showTyping() { var c = document.getElementById('chatMessages'); var d = document.createElement('div'); d.className = 'typing'; d.id = 'ti'; d.innerHTML = '<span></span><span></span><span></span>'; c.appendChild(d); c.scrollTop = c.scrollHeight; }
+function hideTyping() { document.getElementById('ti')?.remove(); }
+function saveHistory() { try { localStorage.setItem('ling-shu-chat-history', JSON.stringify(history)); } catch(e) {} }
+function loadHistory() {
+  try {
+    var data = localStorage.getItem('ling-shu-chat-history');
+    if (data) {
+      history = JSON.parse(data);
+      for (var i = 0; i < history.length; i++) addMsg(history[i].role, history[i].content);
+    }
+  } catch(e) {}
+}
+
+async function sendMessage() {
+  if (streaming) return;
+  var inp = document.getElementById('chatInput');
+  var btn = document.getElementById('sendBtn');
+  var msg = inp.value.trim();
+  if (!msg) return;
+  inp.value = ''; streaming = true; btn.disabled = true;
+  addMsg('user', msg);
+  showTyping();
+  try {
+    var r = await fetch(BASE + '/chat', {
+      method: 'POST', headers: authHeaders(),
+      body: JSON.stringify({ message: msg, history: history })
+    });
+    if (!r.ok) { hideTyping(); addMsg('system', '请求失败'); streaming=false; btn.disabled=false; return; }
+    var reader = r.body.getReader();
+    var decoder = new TextDecoder();
+    var full = '', el = null, buffer = '', started = false;
+    var container = document.getElementById('chatMessages');
+    document.getElementById('emptyHint')?.remove();
+
+    while (true) {
+      var result = await reader.read();
+      if (result.done) break;
+      buffer += decoder.decode(result.value, {stream: true});
+      var lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+      for (var j = 0; j < lines.length; j++) {
+        var line = lines[j];
+        if (!line.startsWith('data: ')) continue;
+        var ds = line.slice(6).trim();
+        if (ds === '[DONE]') continue;
+        try {
+          var data = JSON.parse(ds);
+          if (data.type === 'text') {
+            if (!started) { hideTyping(); started = true; el = document.createElement('div'); el.className = 'msg assistant'; container.appendChild(el); }
+            full += data.content;
+            el.textContent = full;
+            container.scrollTop = container.scrollHeight;
+          } else if (data.type === 'error') {
+            hideTyping(); addMsg('system', data.content);
+          }
+        } catch(e) {}
+      }
+    }
+    if (full && el) el.innerHTML = md(full);
+    history.push({role:'user', content:msg});
+    history.push({role:'assistant', content:full});
+    if (history.length > 20) history = history.slice(-20);
+    saveHistory();
+  } catch(e) { hideTyping(); addMsg('system', '网络错误'); }
+  streaming = false; btn.disabled = false;
+}
+
+checkAuth().then(function(user) {
+  if (!user) return;
+  if (user.role === 'admin') renderNav('/chat');
+  else renderNav('/chat');
+  loadHistory();
+});
+</script>
+</body>
+</html>

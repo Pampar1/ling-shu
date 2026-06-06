@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>灵枢 · 管理后台</title>
+<style>
+:root {
+  --primary: #4f6ef7; --primary-light: #eef1ff; --primary-dark: #3b5de7;
+  --bg: #f0f2f5; --surface: #ffffff; --border: #e5e7eb;
+  --text: #111827; --text-secondary: #6b7280; --text-muted: #9ca3af;
+  --success: #10b981; --warning: #f59e0b; --danger: #ef4444;
+  --radius: 12px; --radius-sm: 8px;
+  --shadow: 0 1px 3px rgba(0,0,0,.06);
+  --transition: all .2s ease;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans SC",sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh;
+}
+.topnav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 32px;height:60px;display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.topnav-logo{font-weight:700;font-size:18px;color:#4f6ef7;letter-spacing:.5px;margin-right:24px;}
+.topnav-logo span{font-weight:400;color:var(--text-muted);font-size:13px;margin-left:6px;}
+.topnav a{text-decoration:none;color:var(--text-secondary);font-size:14px;padding:6px 14px;border-radius:6px;transition:var(--transition);font-weight:500;}
+.topnav a:hover,.topnav a.active{color:#4f6ef7;background:#eef1ff;}
+.topnav-badge{margin-left:auto;font-size:12px;color:var(--text-muted);background:var(--bg);padding:4px 12px;border-radius:12px;}
+.container{max-width:1200px;margin:0 auto;padding:24px 32px;}
+
+/* ── Tabs ── */
+.tabs{display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:24px;}
+.tab{padding:10px 24px;font-size:14px;font-weight:500;cursor:pointer;color:var(--text-secondary);border-bottom:2px solid transparent;margin-bottom:-2px;transition:var(--transition);}
+.tab:hover{color:var(--text);}
+.tab.active{color:var(--primary);border-bottom-color:var(--primary);}
+.tab-content{display:none;}
+.tab-content.active{display:block;animation:fadeIn .2s ease;}
+
+/* ── Stats ── */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+.stat{background:var(--surface);border-radius:var(--radius);padding:20px 24px;border:1px solid var(--border);}
+.stat-num{font-size:28px;font-weight:700;}
+.stat-label{font-size:13px;color:var(--text-secondary);margin-top:2px;}
+
+/* ── Card ── */
+.card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);margin-bottom:16px;}
+.card-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.card-header h3{font-size:15px;font-weight:600;}
+.card-body{padding:16px 20px;}
+
+/* ── Table ── */
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:14px;}
+thead th{text-align:left;padding:10px 12px;font-size:12px;font-weight:600;color:var(--text-muted);border-bottom:2px solid var(--border);white-space:nowrap;}
+tbody td{padding:12px;border-bottom:1px solid #f3f4f6;}
+tbody tr:hover{background:#fafbfc;}
+
+/* ── Tags ── */
+.tag{display:inline-flex;align-items:center;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:500;}
+.tag-open{background:#eef2ff;color:#4338ca;}
+.tag-processing{background:#fffbeb;color:#b45309;}
+.tag-resolved{background:#ecfdf5;color:#065f46;}
+.tag-closed{background:#f3f4f6;color:#6b7280;}
+.tag-urgent{background:#fef2f2;color:#b91c1c;}
+.tag-high{background:#fef2f2;color:#b91c1c;}
+.tag-medium{background:#eef2ff;color:#4338ca;}
+.tag-low{background:#f3f4f6;color:#6b7280;}
+.role-badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:12px;font-weight:500;}
+.role-admin{background:#fef2f2;color:var(--danger);}
+.role-agent{background:#fffbeb;color:#b45309;}
+.role-user{background:var(--primary-light);color:var(--primary);}
+
+/* ── Form ── */
+.form-group{margin-bottom:12px;}
+.form-label{display:block;font-size:13px;font-weight:500;margin-bottom:4px;}
+.form-input,.form-select,.form-textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;outline:none;transition:var(--transition);font-family:inherit;}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,110,247,.12);}
+.form-textarea{resize:vertical;min-height:80px;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border:none;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;transition:var(--transition);}
+.btn-primary{background:var(--primary);color:#fff;}
+.btn-primary:hover{background:var(--primary-dark);}
+.btn-outline{background:transparent;color:var(--text-secondary);border:1px solid var(--border);}
+.btn-outline:hover{background:var(--bg);color:var(--text);}
+.btn-danger{background:#fef2f2;color:var(--danger);}
+.btn-danger:hover{background:var(--danger);color:#fff;}
+.btn-sm{padding:4px 12px;font-size:12px;}
+
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;align-items:center;justify-content:center;}
+.modal-overlay.active{display:flex;}
+.modal{background:var(--surface);border-radius:16px;padding:28px;width:480px;max-width:92%;max-height:85vh;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,.12);}
+.modal-title{font-size:18px;font-weight:600;margin-bottom:20px;}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;}
+
+.empty-state{text-align:center;padding:48px 20px;color:var(--text-muted);}
+.empty-state .icon{font-size:48px;margin-bottom:12px;}
+
+.toast{position:fixed;top:20px;right:20px;padding:14px 20px;border-radius:10px;color:#fff;font-size:14px;font-weight:500;z-index:9999;transform:translateX(120%);transition:transform .35s cubic-bezier(.22,1,.36,1);box-shadow:0 8px 24px rgba(0,0,0,.18);}
+.toast.show{transform:translateX(0);}
+.toast-success{background:#059669;}
+.toast-error{background:#dc2626;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<nav class="topnav" id="topnav"></nav>
+<div class="container">
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('overview')">📊 总览</div>
+    <div class="tab" onclick="switchTab('tickets')">📋 工单</div>
+    <div class="tab" onclick="switchTab('users')">👤 用户</div>
+  </div>
+
+  <!-- Tab: Overview -->
+  <div class="tab-content active" id="tab-overview">
+    <div class="stats" id="stats">
+      <div class="stat"><div class="stat-num" id="totalCount">-</div><div class="stat-label">全部工单</div></div>
+      <div class="stat"><div class="stat-num" id="openCount" style="color:var(--info)">-</div><div class="stat-label">待处理</div></div>
+      <div class="stat"><div class="stat-num" id="processingCount" style="color:var(--warning)">-</div><div class="stat-label">处理中</div></div>
+      <div class="stat"><div class="stat-num" id="userCount" style="color:var(--primary)">-</div><div class="stat-label">注册用户</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>📋 最近工单</h3><span class="text-muted" id="recentCount">0 条</span></div>
+      <div class="card-body" style="padding:0;">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>标题</th><th>状态</th><th>优先级</th><th>更新时间</th></tr></thead>
+            <tbody id="recentTable"></tbody>
+          </table>
+        </div>
+        <div class="empty-state" id="overviewEmpty" style="display:none;"><div class="icon">📭</div><p>暂无工单</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab: Tickets -->
+  <div class="tab-content" id="tab-tickets">
+    <div class="card">
+      <div class="card-header">
+        <h3>📝 创建工单</h3>
+      </div>
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label">标题</label>
+          <input class="form-input" id="newTitle" placeholder="例：无法登录账号">
+        </div>
+        <div class="form-group">
+          <label class="form-label">问题描述</label>
+          <textarea class="form-textarea" id="newContent" placeholder="详细描述问题…"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">优先级</label>
+            <select class="form-select" id="newPriority">
+              <option value="low">🟢 低</option>
+              <option value="medium" selected>🔵 中</option>
+              <option value="high">🟠 高</option>
+              <option value="urgent">🔴 紧急</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">联系方式</label>
+            <input class="form-input" id="newContact" placeholder="手机或邮箱">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="createTicket()" style="width:100%;justify-content:center;">✚ 创建工单</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>全部工单</h3>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <select id="filterStatus2" onchange="loadAllTickets()" style="padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;">
+            <option value="">全部状态</option>
+            <option value="open">待处理</option>
+            <option value="processing">处理中</option>
+            <option value="resolved">已解决</option>
+            <option value="closed">已关闭</option>
+          </select>
+          <span class="text-muted" id="allCount">0 条</span>
+          <button class="btn btn-outline btn-sm" onclick="loadAllTickets()">⟳</button>
+        </div>
+      </div>
+      <div class="card-body" style="padding:0;">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>标题</th><th>状态</th><th>优先级</th><th>更新时间</th><th>操作</th></tr></thead>
+            <tbody id="allTicketTable"></tbody>
+          </table>
+        </div>
+        <div class="empty-state" id="ticketEmpty" style="display:none;"><div class="icon">📭</div><p>暂无工单</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab: Users -->
+  <div class="tab-content" id="tab-users">
+    <div class="card">
+      <div class="card-header"><h3>用户管理</h3><button class="btn btn-primary" onclick="showAddUser()">+ 添加用户</button></div>
+      <div class="card-body" style="padding:0;">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>用户名</th><th>角色</th><th>创建时间</th><th>最后登录</th><th>操作</th></tr></thead>
+            <tbody id="userTable"></tbody>
+          </table>
+        </div>
+        <div class="empty-state" id="userEmpty" style="display:none;"><div class="icon">👤</div><p>暂无用户</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Ticket Modal -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-title">✏️ 编辑工单 #<span id="editIdDisplay"></span></div>
+    <input type="hidden" id="editId">
+    <div class="form-group"><label class="form-label">标题</label><input class="form-input" id="editTitle"></div>
+    <div class="form-group"><label class="form-label">内容</label><textarea class="form-textarea" id="editContent" rows="3"></textarea></div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">状态</label>
+        <select class="form-select" id="editStatus">
+          <option value="open">🕐 待处理</option>
+          <option value="processing">⚙️ 处理中</option>
+          <option value="resolved">✅ 已解决</option>
+          <option value="closed">📦 已关闭</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">优先级</label>
+        <select class="form-select" id="editPriority">
+          <option value="low">🟢 低</option>
+          <option value="medium">🔵 中</option>
+          <option value="high">🟠 高</option>
+          <option value="urgent">🔴 紧急</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-actions"><button class="btn btn-outline" onclick="closeEdit()">取消</button><button class="btn btn-primary" onclick="saveEdit()">💾 保存</button></div>
+  </div>
+</div>
+
+<!-- User Modal -->
+<div class="modal-overlay" id="userModal">
+  <div class="modal">
+    <div class="modal-title"><span id="userModalTitle">添加用户</span></div>
+    <input type="hidden" id="editUserId">
+    <div class="form-group"><label class="form-label">用户名</label><input class="form-input" id="mUsername" placeholder="2~32 个字符"></div>
+    <div class="form-group"><label class="form-label">密码</label><input class="form-input" id="mPassword" type="password" placeholder="至少6位"></div>
+    <div class="form-group">
+      <label class="form-label">角色</label>
+      <select class="form-select" id="mRole">
+        <option value="user">普通用户</option>
+        <option value="agent">客服</option>
+        <option value="admin">管理员</option>
+      </select>
+    </div>
+    <div class="modal-actions"><button class="btn btn-outline" onclick="closeUserModal()">取消</button><button class="btn btn-primary" onclick="saveUser()">保存</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="/static/common.js"></script>
+<script>
+const BASE = LING_SHU_BASE;
+var currentUser = null;
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+  document.querySelectorAll('.tab-content').forEach(function(t) { t.classList.remove('active'); });
+  document.querySelector('.tab[onclick*="' + name + '"]').classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'overview') loadOverview();
+  if (name === 'tickets') loadAllTickets();
+  if (name === 'users') loadUsers();
+}
+
+// ── Overview ──
+async function loadOverview() {
+  try {
+    var r = await fetch(BASE + '/tickets?page=1&page_size=200', {headers: authHeaders()});
+    var data = await r.json();
+    var items = data.items || [];
+    document.getElementById('totalCount').textContent = items.length;
+    document.getElementById('openCount').textContent = items.filter(function(t) { return t.status === 'open'; }).length;
+    document.getElementById('processingCount').textContent = items.filter(function(t) { return t.status === 'processing'; }).length;
+    document.getElementById('recentCount').textContent = items.length + ' 条';
+    var statusMap = { open:'待处理', processing:'处理中', resolved:'已解决', closed:'已关闭' };
+    var prioMap = { low:'低', medium:'中', high:'高', urgent:'紧急' };
+    var recent = items.slice(0, 10);
+    document.getElementById('recentTable').innerHTML = recent.map(function(t) {
+      var time = new Date(t.updated_at).toLocaleString('zh-CN', {month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+      return '<tr><td style="font-weight:600;color:var(--text-muted)">#' + t.id + '</td><td>' + esc(t.title) + '</td><td><span class="tag tag-' + t.status + '">' + statusMap[t.status] + '</span></td><td><span class="tag tag-' + t.priority + '">' + prioMap[t.priority] + '</span></td><td style="font-size:12px;color:var(--text-muted)">' + time + '</td></tr>';
+    }).join('');
+    document.getElementById('overviewEmpty').style.display = recent.length ? 'none' : 'block';
+    // User count
+    var ru = await fetch(BASE + '/auth/users', {headers: authHeaders()});
+    var users = await ru.json();
+    document.getElementById('userCount').textContent = (users || []).length;
+  } catch(e) {}
+}
+
+// ── Tickets ──
+async function createTicket() {
+  var title = document.getElementById('newTitle').value.trim();
+  var content = document.getElementById('newContent').value.trim();
+  if (!title || !content) { toast('标题和内容不能为空', 'error'); return; }
+  var r = await fetch(BASE + '/tickets', {
+    method: 'POST', headers: authHeaders(),
+    body: JSON.stringify({
+      title: title, content: content,
+      priority: document.getElementById('newPriority').value,
+      contact: document.getElementById('newContact').value.trim(),
+    })
+  });
+  if (!r.ok) { toast('创建失败', 'error'); return; }
+  toast('✅ 工单创建成功');
+  document.getElementById('newTitle').value = '';
+  document.getElementById('newContent').value = '';
+  document.getElementById('newContact').value = '';
+  loadAllTickets();
+}
+
+async function loadAllTickets() {
+  var status = document.getElementById('filterStatus2').value;
+  var url = BASE + '/tickets?page=1&page_size=50';
+  if (status) url += '&status=' + status;
+  try {
+    var r = await fetch(url, {headers: authHeaders()});
+    var data = await r.json();
+    var items = data.items || [];
+    document.getElementById('allCount').textContent = data.total + ' 条';
+    var statusMap = { open:'待处理', processing:'处理中', resolved:'已解决', closed:'已关闭' };
+    var prioMap = { low:'低', medium:'中', high:'高', urgent:'紧急' };
+    document.getElementById('allTicketTable').innerHTML = items.map(function(t) {
+      var time = new Date(t.updated_at).toLocaleString('zh-CN', {month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+      return '<tr><td style="font-weight:600;color:var(--text-muted)">#' + t.id + '</td><td>' + esc(t.title) + '</td><td><span class="tag tag-' + t.status + '">' + statusMap[t.status] + '</span></td><td><span class="tag tag-' + t.priority + '">' + prioMap[t.priority] + '</span></td><td style="font-size:12px;color:var(--text-muted)">' + time + '</td><td><button class="btn btn-outline btn-sm" onclick="openEdit(' + t.id + ')">编辑</button> <button class="btn btn-sm btn-danger" onclick="deleteAdminTicket(' + t.id + ')">删除</button></td></tr>';
+    }).join('');
+    document.getElementById('ticketEmpty').style.display = items.length ? 'none' : 'block';
+  } catch(e) { toast('加载失败', 'error'); }
+}
+
+// Edit ticket modal
+function openEdit(id) {
+  fetch(BASE + '/tickets/' + id, {headers: authHeaders()}).then(function(r) { return r.json(); }).then(function(t) {
+    document.getElementById('editId').value = t.id;
+    document.getElementById('editIdDisplay').textContent = t.id;
+    document.getElementById('editTitle').value = t.title;
+    document.getElementById('editContent').value = t.content;
+    document.getElementById('editStatus').value = t.status;
+    document.getElementById('editPriority').value = t.priority;
+    document.getElementById('editModal').classList.add('active');
+  });
+}
+function closeEdit() { document.getElementById('editModal').classList.remove('active'); }
+async function saveEdit() {
+  var id = document.getElementById('editId').value;
+  var r = await fetch(BASE + '/tickets/' + id, {
+    method: 'PUT', headers: authHeaders(),
+    body: JSON.stringify({
+      title: document.getElementById('editTitle').value.trim(),
+      content: document.getElementById('editContent').value.trim(),
+      status: document.getElementById('editStatus').value,
+      priority: document.getElementById('editPriority').value,
+    })
+  });
+  if (!r.ok) { toast('保存失败', 'error'); return; }
+  toast('✅ 已更新'); closeEdit(); loadAllTickets();
+}
+async function deleteAdminTicket(id) {
+  if (!confirm('确定删除此工单？不可恢复。')) return;
+  var r = await fetch(BASE + '/tickets/' + id, {method:'DELETE', headers: authHeaders()});
+  if (!r.ok) { toast('删除失败', 'error'); return; }
+  toast('🗑️ 已删除'); loadAllTickets();
+}
+
+// ── Users ──
+async function loadUsers() {
+  try {
+    var r = await fetch(BASE + '/auth/users', {headers: authHeaders()});
+    var users = await r.json();
+    var roleNames = { admin:'管理员', agent:'客服', user:'用户' };
+    document.getElementById('userTable').innerHTML = users.map(function(u) {
+      var created = u.created_at ? u.created_at.slice(0, 16) : '-';
+      var last = u.last_login ? u.last_login.slice(0, 16) : '从未登录';
+      return '<tr><td>' + u.id + '</td><td><strong>' + esc(u.username) + '</strong></td><td><span class="role-badge role-' + u.role + '">' + (roleNames[u.role] || u.role) + '</span></td><td class="text-muted" style="font-size:12px;">' + created + '</td><td class="text-muted" style="font-size:12px;">' + last + '</td><td><button class="btn btn-sm btn-outline" onclick="editUser(' + u.id + ')">编辑</button> <button class="btn btn-sm btn-danger" onclick="deleteAdminUser(' + u.id + ')">删除</button></td></tr>';
+    }).join('');
+    document.getElementById('userEmpty').style.display = users.length ? 'none' : 'block';
+  } catch(e) { toast('加载用户失败', 'error'); }
+}
+
+function showAddUser() {
+  document.getElementById('userModalTitle').textContent = '添加用户';
+  document.getElementById('editUserId').value = '';
+  document.getElementById('mUsername').value = '';
+  document.getElementById('mPassword').value = '';
+  document.getElementById('mPassword').placeholder = '至少 6 位';
+  document.getElementById('mRole').value = 'user';
+  document.getElementById('userModal').classList.add('active');
+}
+function closeUserModal() { document.getElementById('userModal').classList.remove('active'); }
+async function editUser(id) {
+  var r = await fetch(BASE + '/auth/users', {headers: authHeaders()});
+  var users = await r.json();
+  var u = users.find(function(x) { return x.id === id; });
+  if (!u) return;
+  document.getElementById('userModalTitle').textContent = '编辑用户';
+  document.getElementById('editUserId').value = id;
+  document.getElementById('mUsername').value = u.username;
+  document.getElementById('mPassword').value = '';
+  document.getElementById('mPassword').placeholder = '留空不修改';
+  document.getElementById('mRole').value = u.role;
+  document.getElementById('userModal').classList.add('active');
+}
+async function saveUser() {
+  var id = document.getElementById('editUserId').value;
+  var username = document.getElementById('mUsername').value.trim();
+  var password = document.getElementById('mPassword').value;
+  var role = document.getElementById('mRole').value;
+  if (!username) { toast('用户名不能为空', 'error'); return; }
+  if (id) {
+    var body = { username: username, role: role };
+    if (password) body.password = password;
+    await fetch(BASE + '/auth/users/' + id, {method:'PUT', headers:authHeaders(), body:JSON.stringify(body)});
+  } else {
+    if (!password || password.length < 6) { toast('密码至少6位', 'error'); return; }
+    await fetch(BASE + '/auth/users', {method:'POST', headers:authHeaders(), body:JSON.stringify({username:username, password:password, role:role})});
+  }
+  closeUserModal(); loadUsers(); toast('已保存');
+}
+async function deleteAdminUser(id) {
+  if (!confirm('确定删除此用户？')) return;
+  await fetch(BASE + '/auth/users/' + id, {method:'DELETE', headers:authHeaders()});
+  loadUsers(); toast('已删除');
+}
+
+// ── Init ──
+checkAuth().then(function(user) {
+  if (!user) return;
+  if (user.role !== 'admin') { window.location.href = '/'; return; }
+  currentUser = user;
+  renderNav('/admin');
+  loadOverview();
+});
+</script>
+</body>
+</html>

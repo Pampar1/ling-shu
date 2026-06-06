@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>灵枢 · 用户管理</title>
+<style>
+:root {
+  --primary: #4f6ef7; --primary-light: #eef1ff; --primary-dark: #3b5de7;
+  --bg: #f0f2f5; --surface: #ffffff; --border: #e5e7eb;
+  --text: #111827; --text-secondary: #6b7280; --text-muted: #9ca3af;
+  --success: #10b981; --danger: #ef4444; --warning: #f59e0b;
+  --radius: 12px; --radius-sm: 8px;
+  --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --transition: all .2s ease;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans SC",sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh;
+}
+.topnav{
+  background:var(--surface);border-bottom:1px solid var(--border);
+  padding:0 32px;height:60px;display:flex;align-items:center;gap:8px;flex-shrink:0;
+}
+.topnav-logo{font-weight:700;font-size:18px;color:var(--primary);margin-right:24px;}
+.topnav-logo span{font-weight:400;color:var(--text-muted);font-size:13px;margin-left:6px;}
+.topnav a{
+  text-decoration:none;color:var(--text-secondary);font-size:14px;padding:6px 14px;
+  border-radius:6px;transition:var(--transition);font-weight:500;
+}
+.topnav a:hover, .topnav a.active{color:#4f6ef7;background:#eef1ff;}
+.topnav-right{margin-left:auto;display:flex;align-items:center;gap:12px;}
+.topnav-user{font-size:13px;color:var(--text-secondary);}
+.topnav-logout{
+  font-size:12px;color:var(--text-muted);cursor:pointer;padding:4px 10px;
+  border:1px solid var(--border);border-radius:6px;background:none;transition:var(--transition);
+}
+.topnav-logout:hover{color:var(--danger);border-color:var(--danger);}
+
+.container{max-width:900px;margin:0 auto;padding:24px;}
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+.header h1{font-size:20px;font-weight:600;}
+.btn{
+  padding:8px 18px;border:none;border-radius:8px;font-size:13px;font-weight:500;
+  cursor:pointer;transition:var(--transition);
+}
+.btn-primary{background:var(--primary);color:#fff;}
+.btn-primary:hover{background:var(--primary-dark);}
+.btn-sm{padding:4px 12px;font-size:12px;}
+.btn-edit{background:var(--primary-light);color:var(--primary);}
+.btn-edit:hover{background:var(--primary);color:#fff;}
+.btn-del{background:#fef2f2;color:var(--danger);}
+.btn-del:hover{background:var(--danger);color:#fff;}
+
+table{width:100%;border-collapse:collapse;background:var(--surface);border-radius:var(--radius);overflow:hidden;}
+th,td{padding:12px 16px;text-align:left;font-size:13px;border-bottom:1px solid var(--border);}
+th{background:var(--bg);font-weight:600;color:var(--text-secondary);font-size:12px;text-transform:uppercase;}
+tr:last-child td{border-bottom:none;}
+.role-badge{
+  display:inline-block;padding:2px 10px;border-radius:12px;font-size:12px;font-weight:500;
+}
+.role-admin{background:#fef2f2;color:var(--danger);}
+.role-agent{background:#fffbeb;color:#b45309;}
+.role-user{background:var(--primary-light);color:var(--primary);}
+.time{color:var(--text-muted);font-size:12px;}
+
+.modal-overlay{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:999;
+  align-items:center;justify-content:center;
+}
+.modal{
+  background:var(--surface);border-radius:14px;padding:28px;width:400px;max-width:90vw;
+}
+.modal h3{margin-bottom:16px;}
+.modal .form-group{margin-bottom:14px;}
+.modal label{display:block;font-size:13px;font-weight:500;margin-bottom:5px;}
+.modal input,.modal select{
+  width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;
+  font-size:14px;outline:none;transition:var(--transition);
+}
+.modal input:focus,.modal select:focus{border-color:var(--primary);}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;}
+.modal-actions button{padding:8px 20px;border:none;border-radius:8px;font-size:13px;cursor:pointer;font-weight:500;}
+.modal-actions .save{background:var(--primary);color:#fff;}
+.modal-actions .save:hover{background:var(--primary-dark);}
+.modal-actions .cancel{background:var(--bg);color:var(--text-secondary);}
+.modal-actions .cancel:hover{background:var(--border);}
+</style>
+</head>
+<body>
+<nav class="topnav">
+  <span class="topnav-logo">灵枢 <span>V4</span></span>
+  <a href="/">工单管理</a>
+  <a href="/chat">AI 问答</a>
+  <a href="/agent">Agent 模式</a>
+  <a href="/admin/users">用户管理</a>
+  <div class="topnav-right">
+    <span class="topnav-user" id="navUser"></span>
+    <button class="topnav-logout" onclick="logout()">退出</button>
+  </div>
+</nav>
+<script>
+(function(){
+  var path = window.location.pathname;
+  var links = document.querySelectorAll('.topnav a');
+  links.forEach(function(a){ a.classList.remove('active'); });
+  links.forEach(function(a){
+    var href = a.getAttribute('href');
+    if (href === path || href === '/'+path.split('/')[1] ||
+        (path === '/' && href === '/') ||
+        (path.startsWith(href) && href !== '/')) {
+      a.classList.add('active');
+    }
+  });
+})();
+</script>
+<div class="container">
+  <div class="header">
+    <h1>用户管理</h1>
+    <button class="btn btn-primary" onclick="showAddModal()">+ 添加用户</button>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th><th>用户名</th><th>角色</th><th>创建时间</th><th>最后登录</th><th>操作</th>
+      </tr>
+    </thead>
+    <tbody id="userTable"></tbody>
+  </table>
+</div>
+
+<!-- 添加/编辑弹窗 -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h3 id="modalTitle">添加用户</h3>
+    <input type="hidden" id="editUserId">
+    <div class="form-group">
+      <label>用户名</label>
+      <input id="mUsername" placeholder="2~32 个字符">
+    </div>
+    <div class="form-group">
+      <label>密码</label>
+      <input id="mPassword" type="password" placeholder="留空不修改密码">
+    </div>
+    <div class="form-group">
+      <label>角色</label>
+      <select id="mRole">
+        <option value="user">普通用户</option>
+        <option value="agent">客服</option>
+        <option value="admin">管理员</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="cancel" onclick="closeModal()">取消</button>
+      <button class="save" onclick="saveUser()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/common.js"></script>
+<script>
+const BASE = LING_SHU_BASE + '/auth';
+
+function headers() {
+  return authHeaders();
+}
+
+async function checkAdminAuth() {
+  const user = await checkAuth();
+  if (!user) return null;
+  document.getElementById('navUser').textContent = user.username + ' (' + user.role + ')';
+  if (user.role !== 'admin') { window.location.href = '/'; return null; }
+  return user;
+}
+
+async function loadUsers() {
+  const r = await fetch(BASE + '/users', {headers: headers()});
+  const users = await r.json();
+  const tbody = document.getElementById('userTable');
+  tbody.innerHTML = users.map(u => {
+    const roleClass = 'role-' + u.role;
+    const roleName = u.role === 'admin' ? '管理员' : (u.role === 'agent' ? '客服' : '用户');
+    const created = u.created_at ? u.created_at.slice(0, 16) : '-';
+    const lastLogin = u.last_login ? u.last_login.slice(0, 16) : '从未登录';
+    return '<tr>' +
+      '<td>' + u.id + '</td>' +
+      '<td><strong>' + u.username + '</strong></td>' +
+      '<td><span class="role-badge ' + roleClass + '">' + roleName + '</span></td>' +
+      '<td class="time">' + created + '</td>' +
+      '<td class="time">' + lastLogin + '</td>' +
+      '<td>' +
+        '<button class="btn btn-sm btn-edit" onclick="editUser(' + u.id + ')">编辑</button> ' +
+        '<button class="btn btn-sm btn-del" onclick="deleteUser(' + u.id + ')">删除</button>' +
+      '</td></tr>';
+  }).join('');
+}
+
+function showAddModal() {
+  document.getElementById('modalTitle').textContent = '添加用户';
+  document.getElementById('editUserId').value = '';
+  document.getElementById('mUsername').value = '';
+  document.getElementById('mPassword').value = '';
+  document.getElementById('mPassword').placeholder = '至少 6 位';
+  document.getElementById('mRole').value = 'user';
+  document.getElementById('modal').style.display = 'flex';
+}
+
+async function editUser(id) {
+  const r = await fetch(BASE + '/users', {headers: headers()});
+  const users = await r.json();
+  const u = users.find(x => x.id === id);
+  if (!u) return;
+  document.getElementById('modalTitle').textContent = '编辑用户';
+  document.getElementById('editUserId').value = id;
+  document.getElementById('mUsername').value = u.username;
+  document.getElementById('mPassword').value = '';
+  document.getElementById('mPassword').placeholder = '留空不修改密码';
+  document.getElementById('mRole').value = u.role;
+  document.getElementById('modal').style.display = 'flex';
+}
+
+function closeModal() { document.getElementById('modal').style.display = 'none'; }
+
+async function saveUser() {
+  const id = document.getElementById('editUserId').value;
+  const username = document.getElementById('mUsername').value.trim();
+  const password = document.getElementById('mPassword').value;
+  const role = document.getElementById('mRole').value;
+  if (!username) return alert('用户名不能为空');
+
+  if (id) {
+    // 更新
+    const body = {username, role};
+    if (password) body.password = password;
+    await fetch(BASE + '/users/' + id, {method:'PUT', headers:headers(), body:JSON.stringify(body)});
+  } else {
+    // 创建
+    if (!password || password.length < 6) return alert('密码至少 6 位');
+    await fetch(BASE + '/users', {method:'POST', headers:headers(), body:JSON.stringify({username, password, role})});
+  }
+  closeModal();
+  loadUsers();
+}
+
+async function deleteUser(id) {
+  if (!confirm('确定删除此用户？')) return;
+  await fetch(BASE + '/users/' + id, {method:'DELETE', headers:headers()});
+  loadUsers();
+}
+
+checkAdminAuth().then(() => loadUsers());
+</script>
+</body>
+</html>

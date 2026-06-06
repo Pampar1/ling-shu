@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>灵枢 · 注册</title>
+<style>
+:root {
+  --primary: #10b981; --primary-hover: #059669; --primary-light: #ecfdf5;
+  --bg: #f0f2f5; --surface: #ffffff; --border: #e5e7eb;
+  --text: #111827; --text-secondary: #6b7280; --text-muted: #9ca3af;
+  --success: #10b981; --danger: #ef4444;
+  --radius: 12px; --radius-sm: 8px; --shadow: 0 4px 24px rgba(0,0,0,.08);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans SC",sans-serif;
+  background:linear-gradient(135deg,#34d399 0%,#3b82f6 100%);
+  min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.card{
+  background:var(--surface);border-radius:16px;padding:40px 36px;width:100%;max-width:400px;
+  box-shadow:0 20px 60px rgba(0,0,0,.15);animation:fadeUp .4s ease;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.logo{text-align:center;margin-bottom:8px;font-size:40px;}
+.title{text-align:center;font-size:22px;font-weight:700;color:var(--text);margin-bottom:4px;}
+.subtitle{text-align:center;font-size:14px;color:var(--text-secondary);margin-bottom:24px;}
+.form-group{margin-bottom:16px;}
+label{display:block;font-size:13px;font-weight:500;color:var(--text);margin-bottom:6px;}
+input{
+  width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:10px;
+  font-size:14px;outline:none;transition:all .2s ease;background:var(--bg);
+}
+input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(16,185,129,.12);background:var(--surface);}
+.btn-reg{
+  width:100%;padding:13px;border:none;border-radius:10px;
+  background:linear-gradient(135deg,#34d399,#3b82f6);
+  color:#fff;font-size:15px;font-weight:600;cursor:pointer;transition:all .2s ease;margin-top:4px;
+}
+.btn-reg:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(52,211,153,.35);}
+.btn-reg:disabled{opacity:.6;cursor:not-allowed;transform:none;}
+.error-msg{
+  font-size:13px;color:var(--danger);margin-bottom:14px;padding:10px 14px;
+  background:#fef2f2;border-radius:8px;display:none;text-align:center;
+}
+.login-link{text-align:center;margin-top:18px;font-size:13px;color:var(--text-muted);}
+.login-link a{color:var(--primary);text-decoration:none;font-weight:500;}
+.login-link a:hover{text-decoration:underline;}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">🫀</div>
+  <div class="title">创建账号</div>
+  <div class="subtitle">注册灵枢智能客服平台</div>
+  <div class="error-msg" id="errorMsg"></div>
+  <form id="regForm" onsubmit="handleRegister(event)">
+    <div class="form-group">
+      <label for="username">用户名</label>
+      <input id="username" placeholder="2~32 个字符，字母数字下划线" autocomplete="username" required autofocus>
+    </div>
+    <div class="form-group">
+      <label for="password">密码</label>
+      <input id="password" type="password" placeholder="至少 6 位" autocomplete="new-password" required>
+    </div>
+    <div class="form-group">
+      <label for="confirm">确认密码</label>
+      <input id="confirm" type="password" placeholder="再次输入密码" autocomplete="new-password" required>
+    </div>
+    <button class="btn-reg" id="regBtn" type="submit">注 册</button>
+  </form>
+  <div class="login-link">
+    已有账号？<a href="/login">去登录</a>
+  </div>
+</div>
+<script>
+async function handleRegister(e) {
+  e.preventDefault();
+  const btn = document.getElementById('regBtn');
+  const err = document.getElementById('errorMsg');
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  const confirm = document.getElementById('confirm').value;
+
+  if (password !== confirm) { err.textContent = '两次密码不一致'; err.style.display = 'block'; return; }
+
+  btn.disabled = true; btn.textContent = '注册中...';
+  err.style.display = 'none';
+
+  try {
+    const r = await fetch('/api/v1/auth/register', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ username, password }),
+    });
+    const data = await r.json();
+    if (!r.ok) { throw new Error(data.detail || '注册失败'); }
+
+    // 注册成功自动登录
+    localStorage.setItem('ling-shu-token', data.token);
+    localStorage.setItem('ling-shu-user', JSON.stringify(data.user));
+    window.location.href = '/';
+  } catch(e) {
+    err.textContent = e.message;
+    err.style.display = 'block';
+  } finally {
+    btn.disabled = false; btn.textContent = '注 册';
+  }
+}
+</script>
+</body>
+</html>
